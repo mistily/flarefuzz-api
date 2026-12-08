@@ -25,12 +25,32 @@ _DIAMETER_FACTORS = {"m": 1.0, "meter": 1.0, "meters": 1.0,
 
 
 def _header_parts(header: str) -> tuple[str, str | None]:
-    match = re.search(r"[\[(]\s*([^\])]+?)\s*[\])]\s*$", header)
-    if not match:
-        return header.strip().casefold(), None
-    return header[:match.start()].strip().casefold(), match.group(1).strip().casefold().replace("μ", "µ")
+    normalized = header.strip().casefold().replace("μ", "µ")
 
+    # Units in parentheses or square brackets
+    match = re.search(r"[\[(]\s*([^\])]+?)\s*[\])]\s*$", normalized)
+    if match:
+        return normalized[:match.start()].strip(), match.group(1).strip()
 
+    # Units at the end of column names
+    units = (
+        "milliseconds", "millimeters", "micrometers",
+        "millisecond", "millimeter", "micrometer",
+        "seconds", "minutes", "second", "minute",
+        "sec", "min", "ms", "mm", "cm", "um", "µm",
+        "s", "m",
+    )
+
+    unit_pattern = "|".join(re.escape(unit) for unit in units)
+    suffix_match = re.fullmatch(
+        rf"(.+)_({unit_pattern})",
+        normalized,
+    )
+
+    if suffix_match:
+        return suffix_match.group(1).strip(), suffix_match.group(2)
+
+    return normalized, None
 def _canonical_column(headers: list[str], names: set[str]) -> tuple[int, str | None] | None:
     for index, header in enumerate(headers):
         base, unit = _header_parts(header)
@@ -61,7 +81,7 @@ def parse_diameter_csv(content: bytes, *, experiment_id: str | None = None) -> d
     except StopIteration as exc:
         raise DiameterCSVError("not_time_series", "CSV is empty.") from exc
     time_column = _canonical_column(headers, {"time", "time_s", "elapsed_time", "elapsed_time_s", "elapsed_time_seconds"})
-    diameter_column = _canonical_column(headers, {"flame_diameter", "flame_diameter_m", "diameter", "diameter_m"})
+    diameter_column = _canonical_column(headers, {"flame_diameter", "flame_diameter_m", "flame_diameter_mm", "diameter", "diameter_m", "diameter_mm"})
     if time_column is None or diameter_column is None:
         raise DiameterCSVError("not_time_series", "CSV must contain recognizable time and flame-diameter columns.")
     ti, t_unit = time_column

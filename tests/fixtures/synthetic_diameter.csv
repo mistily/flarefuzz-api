@@ -1,5 +1,4 @@
-"""Synthetic trajectory fixture with explicit SI units."""
-time_s,flame_diameter_mm,experiment_id,measurement_uncertainty_mm
+time (s),flame_diameter (mm),experiment_id,measurement_uncertainty (mm)
 0,10,run-A,0.2
 1,11,run-A,0.2
 2,13,run-A,0.2

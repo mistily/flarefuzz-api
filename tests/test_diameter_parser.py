@@ -12,8 +12,8 @@ def test_parse_diameter_csv_preserves_runs_rows_and_converts_si():
     assert set(parsed["runs"]) == {"run-A", "run-B"}
     run = parsed["runs"]["run-A"]
     assert run["time_s"] == [0.0, 1.0, 2.0, 3.0]
-    assert run["flame_diameter_m"] == [0.01, 0.011, 0.013, 0.016]
-    assert run["measurement_uncertainty_m"] == [0.0002] * 4
+    assert run["flame_diameter_m"] == pytest.approx([0.01, 0.011, 0.013, 0.016])
+    assert run["measurement_uncertainty_m"] == pytest.approx([0.0002] * 4)
     assert run["source_row_numbers"] == [2, 3, 4, 5]
     assert len(parsed["runs"]["run-B"]["time_s"]) == 3
 
