@@ -20,6 +20,9 @@ from flarefuzz_api.models import (
 ureg = pint.UnitRegistry()
 
 _UNIT_ALIASES = {
+    "s": "second",
+    "sec": "second",
+    "seconds": "second",
     "mm": "millimeter",
     "mm2/s": "millimeter**2 / second",
     "mm^2/s": "millimeter**2 / second",
@@ -36,6 +39,9 @@ _UNIT_ALIASES = {
 }
 
 _SI_UNITS = {
+    "s": "s",
+    "sec": "s",
+    "seconds": "s",
     "mm": "m",
     "mm2/s": "m^2/s",
     "mm^2/s": "m^2/s",
@@ -54,6 +60,10 @@ _SI_UNITS = {
 METADATA = re.compile(r"^(?:fuel|reference|data\s*file|experiment|simulation|run|sample|oxidizer|notes?)$", re.I)
 
 _ALIASES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "time",
+        re.compile(r"\b(?:time|elapsed\s*time|time\s*elapsed)\b", re.I),
+    ),
     (
         "cool_flame_diameter",
         re.compile(

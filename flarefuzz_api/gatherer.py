@@ -143,33 +143,49 @@ async def _download_csv(
 
 
 def _links(value: object, base_url: str) -> list[str]:
-    """Extract NASA PSI links from investigation metadata for the browse API.
-
-    Retained for frontend compatibility; CSV ingestion uses /files/v2 instead.
-    """
+    """Extract allowed NASA PSI links from investigation metadata."""
+    import re
     from urllib.parse import urljoin, urlparse
 
-    found: list[str] = []
-    seen: set[str] = set()
+    found = []
+    seen = set()
+
+    def add_link(link: str) -> None:
+        candidate = urljoin(base_url, link.strip().rstrip(".,;)]}"))
+        parsed = urlparse(candidate)
+
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname == "psi.nasa.gov"
+            and candidate not in seen
+        ):
+            seen.add(candidate)
+            found.append(candidate)
 
     def visit(item: object) -> None:
         if isinstance(item, Mapping):
             for key, child in item.items():
-                if key in ("href", "url", "downloadUrl", "download_url") and isinstance(child, str):
-                    candidate = urljoin(base_url, child)
-                    parsed = urlparse(candidate)
-                    if parsed.scheme == "https" and parsed.hostname == "psi.nasa.gov" and candidate not in seen:
-                        seen.add(candidate)
-                        found.append(candidate)
+                normalized_key = str(key).casefold()
+
+                if normalized_key in {
+                    "href", "url", "downloadurl", "download_url", "link"
+                } and isinstance(child, str):
+                    urls = re.findall(r"https?://[^\s,;]+", child)
+
+                    if urls:
+                        for url in urls:
+                            add_link(url)
+                    else:
+                        add_link(child)
                 else:
                     visit(child)
+
         elif isinstance(item, list):
             for child in item:
                 visit(child)
 
     visit(value)
     return found
-
 async def gather_csv_inventories(
     *,
     term: str,
